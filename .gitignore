@@ -24,8 +24,7 @@ videos/
 
 # Kết quả huấn luyện & trọng số model
 runs/
-weights/
-*.pt
+
 *.onnx
 *.engine
 
@@ -34,3 +33,5 @@ _archive/
 code_for_review.txt
 
 detect/
+
+*.pt
