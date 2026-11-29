@@ -14,6 +14,7 @@ Chuẩn hóa nhóm chung (EVAL_GROUP_OF) để đối chiếu công bằng giữ
 """
 
 VEHICLE_NAMES = {
+    "vehicle", "vehicles",
     "bicycle", "car", "van", "truck", "bus",
     "motorcycle", "motorbike", "motor",
     "tricycle", "awning-tricycle",
