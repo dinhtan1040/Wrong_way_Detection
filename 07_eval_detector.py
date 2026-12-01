@@ -8,9 +8,9 @@ Ví dụ chạy đối chiếu 3 checkpoint trên tập test (hoặc val) trong 
         --weights VisDrone=weights/visdrone_best.pt FT_v1=runs/ft_v1/weights/best.pt FT_v2=runs/ft_v2/weights/best.pt
 
 Xuất ra:
-  - Bảng so sánh tổng hợp (Vehicles mAP50, mAP50-95, F1 | Person AP50, F1 | All mAP50, Tốc độ ms/ảnh)
-  - Bảng chi tiết AP50 và F1 theo từng loại phương tiện & người
-  - File CSV tổng hợp (--out runs/eval_detector_compare.csv) để đưa vào báo cáo.
+- Bảng so sánh tổng hợp (Vehicles mAP50, mAP50-95, Precision, Recall, F1 | Person AP50, F1 | All mAP50, Tốc độ ms/ảnh)
+- Bảng chi tiết AP50 và F1 theo từng loại phương tiện & người
+- File CSV tổng hợp (--out runs/eval_detector_compare.csv) để đưa vào báo cáo.
 """
 import argparse
 import csv
@@ -67,7 +67,6 @@ def load_ground_truth(imgs, names):
         if im is None:
             continue
         H, W = im.shape[:2]
-        # Tìm file nhãn tương ứng trong thư mục labels/
         parts = list(img_p.parts)
         if "images" in parts:
             pos = len(parts) - 1 - parts[::-1].index("images")
@@ -228,8 +227,12 @@ def evaluate_model(label, weights_path, imgs, gt_by_group, gt_counts, imgsz=960,
         weights=str(weights_path),
         veh_ap50=macro(EVAL_VEHICLE_GROUPS, "ap50"),
         veh_ap50_95=macro(EVAL_VEHICLE_GROUPS, "ap50_95"),
+        veh_prec=macro(EVAL_VEHICLE_GROUPS, "prec"),
+        veh_rec=macro(EVAL_VEHICLE_GROUPS, "rec"),
         veh_f1=macro(EVAL_VEHICLE_GROUPS, "f1"),
         per_ap50=macro(EVAL_PERSON_GROUPS, "ap50"),
+        per_prec=macro(EVAL_PERSON_GROUPS, "prec"),
+        per_rec=macro(EVAL_PERSON_GROUPS, "rec"),
         per_f1=macro(EVAL_PERSON_GROUPS, "f1"),
         all_ap50=macro(EVAL_ALL_GROUPS, "ap50"),
         all_ap50_95=macro(EVAL_ALL_GROUPS, "ap50_95"),
@@ -267,12 +270,14 @@ def main():
     results = [evaluate_model(lbl, wp, imgs, gt_by_group, gt_counts, imgsz=a.imgsz, conf_op=a.conf, device=a.device)
                for lbl, wp in specs]
 
-    print("\n=== BẢNG 1: ĐỐI CHIẾU TỔNG HỢP (VisDrone -> Finetuned) ===")
-    hdr = f"{'Model':<18} | {'Veh mAP50':>9} | {'Veh 50-95':>9} | {'Veh F1':>7} | {'Per AP50':>8} | {'Per F1':>7} | {'All mAP50':>9} | {'All F1':>7} | {'ms/ảnh':>7}"
+    print(f"\n=== BẢNG 1: ĐỐI CHIẾU TỔNG HỢP (@conf={a.conf}) ===")
+    hdr = (f"{'Model':<18} | {'Veh mAP50':>9} | {'Veh 50-95':>9} | {'Veh P':>7} | {'Veh R':>7} | {'Veh F1':>7} | "
+           f"{'Per AP50':>8} | {'Per F1':>7} | {'All mAP50':>9} | {'All F1':>7} | {'ms/ảnh':>7}")
     print(hdr)
     print("-" * len(hdr))
     for r in results:
-        print(f"{r['model']:<18} | {r['veh_ap50']*100:8.2f}% | {r['veh_ap50_95']*100:8.2f}% | {r['veh_f1']*100:6.2f}% | "
+        print(f"{r['model']:<18} | {r['veh_ap50']*100:8.2f}% | {r['veh_ap50_95']*100:8.2f}% | "
+              f"{r['veh_prec']*100:6.2f}% | {r['veh_rec']*100:6.2f}% | {r['veh_f1']*100:6.2f}% | "
               f"{r['per_ap50']*100:7.2f}% | {r['per_f1']*100:6.2f}% | {r['all_ap50']*100:8.2f}% | {r['all_f1']*100:6.2f}% | {r['ms_per_img']:7.1f}")
 
     print(f"\n=== BẢNG 2: CHI TIẾT TỪNG NHÓM PHƯƠNG TIỆN & NGƯỜI (AP@50 / F1 @conf={a.conf}) ===")
@@ -289,8 +294,10 @@ def main():
 
     out_p = Path(a.out)
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    fieldnames = ["model", "weights", "split", "n_images", "veh_ap50", "veh_ap50_95", "veh_f1",
-                  "per_ap50", "per_f1", "all_ap50", "all_ap50_95", "all_prec", "all_rec", "all_f1", "ms_per_img"]
+    fieldnames = ["model", "weights", "split", "n_images",
+                  "veh_ap50", "veh_ap50_95", "veh_prec", "veh_rec", "veh_f1",
+                  "per_ap50", "per_prec", "per_rec", "per_f1",
+                  "all_ap50", "all_ap50_95", "all_prec", "all_rec", "all_f1", "ms_per_img"]
     for g in active_groups:
         fieldnames.extend([f"{g}_ap50", f"{g}_f1"])
 

@@ -144,8 +144,12 @@ def run_video(video, cfg, model, out_dir, imgsz=960, conf=0.15, stride=1, save_v
         speed_acc[tid].clear()
 
     def is_valid_vehicle(x1, y1, x2, y2, c, cf):
-        if (y2 - y1) > p["max_box_frac"] * H or (x2 - x1) > p["max_box_frac"] * W:
+        bw, bh = (x2 - x1), (y2 - y1)
+        if bh > p["max_box_frac"] * H or bw > p["max_box_frac"] * W:
             filtered["too_big"] += 1
+            return False
+        if bh / max(bw, 1.0) > 3.2:
+            filtered["reflection_stretch"] += 1
             return False
         if cf < CONF_MIN.get(str(model.names[c]).lower(), 0.0):
             filtered["low_conf_large_cls"] += 1
