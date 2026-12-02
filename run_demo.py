@@ -161,8 +161,14 @@ def main():
             "--config", cfg_path,
             "--weights", str(WEIGHTS_PATH),
             "--out", str(out_dir),
-            "--stride", "2",
             "--no-person",
+            "--conf", "0.4",
+            "--new-conf", "0.32",
+            "--dup-iomin", "0.7",
+            "--max-box-frac", "0.30",
+            "--coast-s", "0.2",
+            "--coast-static-s", "0.5",
+            "--min-viol-s", "0.5",
             "--no-show",
         ]
         subprocess.run(cmd, cwd=str(BASE_DIR), env=env, check=True)
