@@ -106,6 +106,7 @@ def predict_boxes(model, img, cmap, conf, imgsz):
     out = []
     if r.boxes is not None and len(r.boxes.xyxy):
         for (x1, y1, x2, y2), k, c in zip(r.boxes.xyxy.tolist(), r.boxes.cls.int().tolist(), r.boxes.conf.tolist()):
+            k = int(k)
             if k in cmap:
                 out.append([cmap[k], x1, y1, x2, y2, c])
     return out
