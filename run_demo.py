@@ -7,7 +7,7 @@ import urllib.request
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog
-
+import torch
 import cv2
 import numpy as np
 
@@ -16,7 +16,16 @@ DETECT_SCRIPT = BASE_DIR / "06_detect_wrong_way.py"
 WEIGHTS_PATH = BASE_DIR / "weights" / "Visdrone_Finetuned.pt"
 WEIGHTS_URL = "https://github.com/dinhtan1040/Wrong_way_detection/releases/download/V1.0/Visdrone_Finetuned.pt"
 
-
+def get_device():
+    if torch.cuda.is_available():
+        print(f"Đang dùng GPU: {torch.cuda.get_device_name(0)}")
+        return "0"
+    if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+        print("Đang dùng GPU: Apple MPS")
+        return "mps"
+    print("Không có GPU khả dụng, chuyển sang chạy CPU.")
+    return "cpu"
+    
 def ensure_weights():
     WEIGHTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     if WEIGHTS_PATH.exists() and WEIGHTS_PATH.stat().st_size > 10_000_000:
@@ -152,6 +161,7 @@ def main():
         json.dump(cfg, tmp_cfg, indent=2)
         cfg_path = tmp_cfg.name
 
+    device = get_device()
     try:
         print(f"Đang xử lý nhận diện trên {len(cfg['lanes'])} làn đường...")
         env = {**os.environ, "PYTHONUTF8": "1"}
@@ -170,6 +180,7 @@ def main():
             "--coast-static-s", "0.5",
             "--min-viol-s", "0.5",
             "--no-show",
+            "--device", device,
         ]
         subprocess.run(cmd, cwd=str(BASE_DIR), env=env, check=True)
     finally:
